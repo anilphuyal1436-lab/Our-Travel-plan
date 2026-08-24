@@ -1,0 +1,196 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Admin | Nepal Yatra</title>
+<meta name="robots" content="noindex, nofollow">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='18' fill='%231a2636'/%3E%3Ctext x='50' y='68' font-size='58' text-anchor='middle' fill='%23d98e2b'%3E%E2%9C%A6%3C/text%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Libre+Caslon+Display&family=Work+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+</head>
+<body>
+<nav class="navbar"><div class="container nav-inner">
+  <a class="logo" onclick="goPublic()"><span class="logo-mark">✦</span> Nepal <span>Yatra</span></a>
+  <span class="admin-tag">Admin</span>
+</div></nav>
+<div class="admin-wrap"><div class="container">
+  <button class="link-btn" onclick="goPublic()">← Back to site</button>
+  <div id="setupWarn" class="setupWarn" style="display:none">
+    <b>Backend not connected yet.</b><br><br>
+    Open this file and replace <code>SUPABASE_URL</code> and <code>SUPABASE_ANON_KEY</code> with your Supabase project values.
+  </div>
+  
+  <div class="gate" id="gate">
+    <h2>Staff sign-in</h2>
+    <p>Authorized personnel only. Please authenticate to view the dashboard.</p>
+    <input id="staffEmail" type="email" placeholder="Staff email" required>
+    <input id="staffPassword" type="password" placeholder="Password" required>
+    <button class="btn btn-primary" style="width:100%" onclick="attemptAdminLogin()">Authenticate & Enter</button>
+    <p id="loginError" style="color:#8a3a2f;font-size:13px;margin-top:12px;display:none;"></p>
+    <p style="margin-top:12px;font-size:12px;opacity:0.5;">Only staff accounts with admin privileges can access.</p>
+  </div>
+  
+  <div class="adminShell" id="adminShell">
+    <!-- Tabs -->
+    <div class="admin-tabs" style="display:flex; gap:6px; margin-bottom:20px; flex-wrap:wrap; border-bottom:2px solid var(--line); padding-bottom:10px;">
+      <button class="btn btn-primary" onclick="switchAdminTab('requests')" id="tabRequests" style="padding:8px 16px; font-size:13px;">📋 Requests</button>
+      <button class="btn btn-ghost" onclick="switchAdminTab('itinerary')" id="tabItinerary" style="padding:8px 16px; font-size:13px;">🏗️ Itinerary Builder</button>
+      <button class="btn btn-ghost" onclick="switchAdminTab('calendar')" id="tabCalendar" style="padding:8px 16px; font-size:13px;">📅 Calendar</button>
+      <button class="btn btn-ghost" onclick="switchAdminTab('communications')" id="tabCommunications" style="padding:8px 16px; font-size:13px;">💬 Communications</button>
+      <button class="btn btn-ghost" onclick="switchAdminTab('analytics')" id="tabAnalytics" style="padding:8px 16px; font-size:13px;">📊 Analytics</button>
+    </div>
+
+    <!-- TAB 1: Trip Requests -->
+    <div id="tabRequestsContent" class="admin-tab-content">
+      <div class="admin-top">
+        <div><div class="eyebrow">Admin dashboard</div><h2>Trip requests</h2></div>
+        <div style="display:flex;gap:10px;flex-wrap:wrap;">
+          <button class="btn btn-ghost" onclick="loadRequests()">↻ Refresh</button>
+          <button class="btn btn-ghost" onclick="exportRequests()">📥 Export CSV</button>
+          <button class="btn btn-ghost" onclick="sendTripReminders()">📧 Reminders</button>
+          <button class="btn btn-ghost" onclick="sendFollowUps()">📨 Follow-ups</button>
+          <button class="btn btn-ghost" onclick="logoutAdmin()" style="color:#8a3a2f;border-color:#8a3a2f;">Logout</button>
+        </div>
+      </div>
+      <div class="admin-filters">
+        <input type="text" id="adminSearch" placeholder="Search by name, phone..." oninput="filterRequests()">
+        <select id="adminFilter" onchange="filterRequests()">
+          <option value="all">All Status</option>
+          <option value="Planning">Pending Quote</option>
+          <option value="Quoted">Quoted</option>
+          <option value="Confirmed">Confirmed</option>
+          <option value="Lost">Lost</option>
+          <option value="Cancelled">Cancelled</option>
+        </select>
+      </div>
+      <div class="kpis">
+        <div class="kpi"><b id="kpiTotal">0</b><span>Total</span></div>
+        <div class="kpi"><b id="kpiPlanning">0</b><span>Pending</span></div>
+        <div class="kpi"><b id="kpiQuoted">0</b><span>Quoted</span></div>
+        <div class="kpi"><b id="kpiConfirmed">0</b><span>Confirmed</span></div>
+        <div class="kpi"><b id="kpiLost">0</b><span>Lost</span></div>
+        <div class="kpi"><b id="kpiCancelled">0</b><span>Cancelled</span></div>
+        <div class="kpi"><b id="kpiTopDest">-</b><span>Top Dest</span></div>
+      </div>
+      <div class="req-list" id="reqList">
+        <div class="empty-state"><h3>No requests yet</h3><p>Submissions will show up here.</p></div>
+      </div>
+      <div class="refresh-note">Backed by Supabase — visible only after authentication.</div>
+    </div>
+
+    <!-- TAB 3: Calendar -->
+    <div id="tabCalendarContent" class="admin-tab-content" style="display:none;">
+      <div class="admin-top">
+        <div><div class="eyebrow">Trip Calendar</div><h2>View all trips on calendar</h2></div>
+        <div style="display:flex;gap:10px;">
+          <button class="btn btn-ghost" onclick="loadCalendar()">↻ Refresh</button>
+        </div>
+      </div>
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px; flex-wrap:wrap; gap:10px;">
+        <button class="btn btn-ghost" onclick="changeCalendarMonth(-1)">◀ Prev</button>
+        <h3 id="calendarMonthTitle" style="font-family:var(--display); font-size:20px;">August 2026</h3>
+        <button class="btn btn-ghost" onclick="changeCalendarMonth(1)">Next ▶</button>
+      </div>
+      <div id="calendarGrid" style="display:grid; grid-template-columns:repeat(7,1fr); gap:4px; background:#fff; border-radius:11px; padding:16px; border:1px solid var(--line);">
+        <div style="font-weight:700; text-align:center; padding:8px; font-size:12px;">Sun</div>
+        <div style="font-weight:700; text-align:center; padding:8px; font-size:12px;">Mon</div>
+        <div style="font-weight:700; text-align:center; padding:8px; font-size:12px;">Tue</div>
+        <div style="font-weight:700; text-align:center; padding:8px; font-size:12px;">Wed</div>
+        <div style="font-weight:700; text-align:center; padding:8px; font-size:12px;">Thu</div>
+        <div style="font-weight:700; text-align:center; padding:8px; font-size:12px;">Fri</div>
+        <div style="font-weight:700; text-align:center; padding:8px; font-size:12px;">Sat</div>
+      </div>
+      <div id="calendarTripDetails" style="margin-top:16px; background:#fff; border-radius:11px; padding:16px; border:1px solid var(--line); display:none;">
+        <h4 style="margin-bottom:8px;">Trip Details</h4>
+        <div id="calendarTripInfo"></div>
+      </div>
+    </div>
+
+    <!-- TAB 4: Communications -->
+    <div id="tabCommunicationsContent" class="admin-tab-content" style="display:none;">
+      <div class="admin-top">
+        <div><div class="eyebrow">Communication Hub</div><h2>Track customer communications</h2></div>
+        <div style="display:flex;gap:10px;">
+          <button class="btn btn-primary" onclick="showNewCommModal()">➕ New Message</button>
+          <button class="btn btn-ghost" onclick="loadCommunications()">↻ Refresh</button>
+        </div>
+      </div>
+      <div class="admin-filters">
+        <input type="text" id="commSearch" placeholder="Search by customer name..." oninput="filterCommunications()">
+        <select id="commFilter" onchange="filterCommunications()">
+          <option value="all">All Types</option>
+          <option value="whatsapp">WhatsApp</option>
+          <option value="email">Email</option>
+          <option value="note">Note</option>
+        </select>
+      </div>
+      <div id="commList" style="display:flex;flex-direction:column;gap:12px;">
+        <div class="empty-state"><h3>No communications yet</h3><p>Log your first customer interaction.</p></div>
+      </div>
+    </div>
+
+    <!-- TAB 5: Analytics -->
+    <div id="tabAnalyticsContent" class="admin-tab-content" style="display:none;">
+      <div class="admin-top">
+        <div><div class="eyebrow">Analytics</div><h2>Business insights</h2></div>
+        <div><button class="btn btn-ghost" onclick="loadAnalytics()">↻ Refresh</button></div>
+      </div>
+      <div id="analyticsContent">
+        <div style="display:grid; grid-template-columns:repeat(4,1fr); gap:14px; margin-bottom:20px;">
+          <div class="kpi"><b id="anaTotal">0</b><span>Total Requests</span></div>
+          <div class="kpi"><b id="anaConfirmed">0</b><span>Confirmed</span></div>
+          <div class="kpi"><b id="anaConversion">0%</b><span>Conversion</span></div>
+          <div class="kpi"><b id="anaAvgTravelers">0</b><span>Avg Travelers</span></div>
+        </div>
+        <div style="background:#fff; border-radius:11px; padding:20px; border:1px solid var(--line);">
+          <h3 style="font-size:16px; margin-bottom:12px;">📊 Top Destinations</h3>
+          <div id="anaTopDest" style="display:flex; flex-wrap:wrap; gap:10px;"></div>
+          <h3 style="font-size:16px; margin-top:16px; margin-bottom:12px;">📈 Monthly Trend</h3>
+          <div id="anaMonthlyTrend" style="display:flex; gap:8px; align-items:flex-end; height:120px; padding:10px 0; border-bottom:1px solid var(--line);">
+            <p style="opacity:.5;">Loading...</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div></div>
+
+<!-- ====== COMMUNICATION MODAL ====== -->
+<div class="modal-overlay" id="commModal">
+  <div class="modal-card" style="max-width:500px;">
+    <span class="modal-close" onclick="closeCommModal()">✕</span>
+    <span class="modal-badge">Communication Hub</span>
+    <h2 style="font-size:22px;margin-bottom:6px;">Log Communication</h2>
+    <form id="commForm" onsubmit="return false;">
+      <div class="field" style="margin-bottom:12px;">
+        <label>Customer Name *</label>
+        <input type="text" id="commCustomerName" placeholder="John Doe" required>
+      </div>
+      <div class="field" style="margin-bottom:12px;">
+        <label>Type *</label>
+        <select id="commType">
+          <option value="whatsapp">WhatsApp</option>
+          <option value="email">Email</option>
+          <option value="note">Note</option>
+        </select>
+      </div>
+      <div class="field" style="margin-bottom:12px;">
+        <label>Message *</label>
+        <textarea id="commMessage" rows="3" placeholder="What was discussed..." required></textarea>
+      </div>
+      <div style="display:flex; gap:10px; margin-top:16px;">
+        <button class="btn btn-primary" onclick="saveCommunication()" style="flex:1;justify-content:center;">💾 Save</button>
+        <button class="btn btn-ghost" onclick="closeCommModal()" style="flex:1;justify-content:center;">Cancel</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+
+<script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,591 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title> Yatraas | Plan Your Nepal Trip</title>
+<meta name="description" content="Plan your Nepal trip with Nepal Yatra. One request gets you a matched vehicle, driver, hotels and a day-by-day itinerary — reviewed by a human planner. Kathmandu, Pokhara, Chitwan, Mustang & Lumbini.">
+<meta name="robots" content="index, follow">
+<link rel="canonical" href="https://nepalyatra.example/">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Nepal Yatra | Plan Your Nepal Trip">
+<meta property="og:description" content="One request gets you a matched vehicle, driver, hotels and a day-by-day plan — reviewed by a human planner, not auto-generated.">
+<meta property="og:url" content="https://nepalyatra.example/">
+<meta property="og:image" content="https://nepalyatra.example/og-image.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Nepal Yatra | Plan Your Nepal Trip">
+<meta name="twitter:description" content="One request gets you a matched vehicle, driver, hotels and a day-by-day plan.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='18' fill='%231a2636'/%3E%3Ctext x='50' y='68' font-size='58' text-anchor='middle' fill='%23d98e2b'%3E%E2%9C%A6%3C/text%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Libre+Caslon+Display&family=Work+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+
+<link rel="stylesheet" href="style.css">
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script type="text/javascript" src="https://cdn.jsdelivr.net/npm/@emailjs/browser@4/dist/email.min.js"></script>
+<script type="text/javascript">
+  (function() { emailjs.init("7VdQWuGwVKSwJkwcj"); })();
+</script>
+</head>
+<body>
+
+<nav class="navbar"><div class="container nav-inner">
+  <a class="logo" onclick="location.hash='home'"><span class="logo-mark">✦</span>  <span>Yatra</span></a>
+  <div class="nav-actions">
+    <div class="user-menu" id="userMenu" style="display:none;">
+      <div class="user-dropdown">
+        <div class="user-greeting" onclick="toggleUserDropdown()" style="display:flex; align-items:center; gap:8px; cursor:pointer;">
+          <span id="userGreetingText" style="font-size:13px; font-weight:500; color:var(--ink); white-space:nowrap;">Welcome, Guest</span>
+          <div class="avatar" id="userAvatar">U</div>
+        </div>
+        <div class="user-dropdown-content" id="userDropdown">
+          <a onclick="showDashboard(); return false;">📊 My Dashboard</a>
+          <a onclick="showProfile(); return false;">👤 Profile</a>
+          <a onclick="logoutUser(); return false;">🚪 Logout</a>
+        </div>
+      </div>
+    </div>
+    <div id="authButtons" style="display:flex;gap:10px;">
+      <button class="btn btn-ghost" style="padding:8px 16px;font-size:13px;" onclick="showAuthModal('login')">Login</button>
+      <button class="btn btn-primary" style="padding:8px 16px;font-size:13px;" onclick="showAuthModal('register')">Sign Up</button>
+    </div>
+    <a class="btn btn-primary" href="#plan" style="display:none;" id="planBtn">Plan my trip</a>
+    <button class="hamburger" id="hamburgerBtn" onclick="toggleMobileMenu()">
+      <span></span><span></span><span></span>
+    </button>
+  </div>
+</div></nav>
+
+<!-- Auth Modal -->
+<div class="modal-overlay" id="authModal">
+  <div class="modal-card auth-modal">
+    <span class="modal-close" onclick="closeAuthModal()">✕</span>
+    <div id="authFormContent">
+      <h2 id="authTitle">Welcome Back</h2>
+      <p id="authSubtitle">Login to your Nepal Yatra account</p>
+      <form id="authForm" onsubmit="return false;">
+        <div class="field" id="nameField" style="display:none;">
+          <label>Full Name</label>
+          <input type="text" id="authName" placeholder="John Doe">
+        </div>
+        <div class="field">
+          <label>Email</label>
+          <input type="email" id="authEmail" placeholder="you@example.com" required>
+        </div>
+        <div class="field" id="passwordField">
+          <label>Password</label>
+          <input type="password" id="authPassword" placeholder="••••••••" required minlength="6">
+        </div>
+        <button class="btn btn-primary" id="authSubmitBtn" style="margin-top:6px;">Login</button>
+        <div class="forgot-link" id="forgotLink" onclick="showForgotPassword()">Forgot password?</div>
+        <div class="switch-link" id="authSwitch" onclick="switchAuthMode()">Don't have an account? Sign up</div>
+        <div id="authError" style="color:#8a3a2f;font-size:13px;margin-top:10px;display:none;"></div>
+      </form>
+    </div>
+    <div id="forgotPasswordPanel" style="display:none;">
+      <h2>Reset Password</h2>
+      <p>Enter your email address and we'll send you a link to reset your password.</p>
+      <form id="forgotForm" onsubmit="return false;">
+        <div class="field">
+          <label>Email Address</label>
+          <input type="email" id="forgotEmail" placeholder="you@example.com" required>
+        </div>
+        <button class="btn btn-primary" id="forgotSubmitBtn" style="margin-top:6px;">Send Reset Link</button>
+        <div class="switch-link" onclick="backToLogin()">← Back to Login</div>
+        <div id="forgotError" style="color:#8a3a2f;font-size:13px;margin-top:10px;display:none;"></div>
+        <div id="forgotSuccess" style="color:#166534;font-size:13px;margin-top:10px;display:none;"></div>
+      </form>
+    </div>
+    <div id="authSuccessPanel" class="modal-success-panel">
+      <div class="success-mark">✓</div>
+      <h3 id="authSuccessTitle">Success!</h3>
+      <p id="authSuccessMsg">You are now logged in.</p>
+      <button class="btn btn-primary" style="margin-top:16px;" onclick="closeAuthModal()">Continue</button>
+    </div>
+  </div>
+</div>
+
+<!-- Dashboard Modal -->
+<div class="modal-overlay" id="dashboardModal">
+  <div class="modal-card" style="max-width:800px;">
+    <span class="modal-close" onclick="closeDashboard()">✕</span>
+    <span class="modal-badge">My Account</span>
+    <div id="dashboardContent">
+      <h2 style="font-size:22px;">My Dashboard</h2>
+      <div class="dashboard-grid">
+        <div class="dashboard-sidebar">
+          <div class="avatar-large" id="dashAvatar">U</div>
+          <h3 id="dashName">User</h3>
+          <p id="dashEmail">user@example.com</p>
+          <div style="margin-top:16px;">
+            <div class="stat"><span>Total Trips</span><strong id="dashTotal">0</strong></div>
+            <div class="stat"><span>Upcoming</span><strong id="dashUpcoming">0</strong></div>
+            <div class="stat"><span>Completed</span><strong id="dashCompleted">0</strong></div>
+          </div>
+        </div>
+        <div class="dashboard-content">
+          <h3>Trip History</h3>
+          <div id="tripHistory">
+            <p style="opacity:.6;text-align:center;padding:20px;">No trips booked yet.</p>
+          </div>
+          <!-- Trip Details & Review -->
+          <div id="tripDetailsContainer" style="margin-top:20px; display:none; border-top:1px solid var(--line); padding-top:16px;">
+            <h3 style="font-size:18px; margin-bottom:12px;">📋 Trip Details</h3>
+            <div id="tripDetailsContent"></div>
+            <div id="reviewSection" style="margin-top:16px; display:none;">
+              <h4>✍️ Leave a Review</h4>
+              <div style="display:flex; gap:4px; margin-bottom:8px; font-size:24px;" id="starRating">
+                <span onclick="setRating(1)" style="cursor:pointer;">☆</span>
+                <span onclick="setRating(2)" style="cursor:pointer;">☆</span>
+                <span onclick="setRating(3)" style="cursor:pointer;">☆</span>
+                <span onclick="setRating(4)" style="cursor:pointer;">☆</span>
+                <span onclick="setRating(5)" style="cursor:pointer;">☆</span>
+              </div>
+              <textarea id="reviewComment" placeholder="Share your experience..." rows="3" style="width:100%; padding:10px; border:1px solid var(--line); border-radius:7px; font-family:inherit;"></textarea>
+              <button class="btn btn-primary" onclick="submitReview()" style="margin-top:8px;">Submit Review</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Profile Modal -->
+<div class="modal-overlay" id="profileModal">
+  <div class="modal-card" style="max-width:450px;">
+    <span class="modal-close" onclick="closeProfile()">✕</span>
+    <span class="modal-badge">Profile Settings</span>
+    <h2 style="font-size:22px;margin-bottom:8px;">Edit Profile</h2>
+    <form id="profileForm" onsubmit="return false;">
+      <div class="field" style="margin-bottom:14px;">
+        <label>Full Name</label>
+        <input type="text" id="profileName" placeholder="Your name">
+      </div>
+      <div class="field" style="margin-bottom:14px;">
+        <label>Phone</label>
+        <input type="tel" id="profilePhone" placeholder="+977 98XXXXXXXX">
+      </div>
+      <button class="btn btn-primary" onclick="updateProfile()" style="width:100%;justify-content:center;">Save Changes</button>
+    </form>
+  </div>
+</div>
+
+<!-- Mobile Drawer -->
+<div class="mobile-drawer" id="mobileDrawer">
+  <div class="mobile-drawer-header">
+    <h2>Menu</h2>
+    <button class="mobile-drawer-close" onclick="closeMobileMenu()">✕</button>
+  </div>
+  <a href="#packages" onclick="closeMobileMenu()">Packages</a>
+  <a href="#services" onclick="closeMobileMenu()">Services</a>
+  <a href="#destinations" onclick="closeMobileMenu()">Destinations</a>
+  <a href="#compare" onclick="closeMobileMenu()">Compare</a>
+  <a href="#process" onclick="closeMobileMenu()">How it works</a>
+  <a href="#faq" onclick="closeMobileMenu()">FAQ</a>
+  <a href="#contact" onclick="closeMobileMenu()">Contact</a>
+  <a class="btn btn-primary" href="#plan" onclick="closeMobileMenu()">Plan my trip</a>
+  <div style="margin-top:40px;padding-top:20px;border-top:1px solid var(--line);text-align:center;">
+    <button class="link-btn" onclick="goAdmin()" style="font-size:12px;opacity:0.4;" id="mobileStaffLogin">Staff Login</button>
+  </div>
+</div>
+
+<section class="hero" id="home"><div class="container hero-grid" id="main">
+  <div class="hero-copy">
+    <div class="eyebrow">Nepal, planned by people who know the roads</div>
+    <h1>Tell us your route.<br><em>We stamp the itinerary.</em></h1>
+    <p>One request gets you a matched vehicle, driver, hotels and a day-by-day plan — reviewed by a human planner, not auto-generated. Group size in, quotation out.</p>
+    <div class="hero-ctas">
+      <a class="btn btn-primary" href="#plan">Start my trip request →</a>
+      <a class="btn btn-ghost" href="#packages">Featured packages 🎁</a>
+      <a class="btn btn-ghost" href="#process">See how it works</a>
+    </div>
+  </div>
+  <div class="ticket">
+    <div class="ticket-top"><span class="ticket-label">Boarding — Yatra</span><span class="ticket-code">NPY-08</span></div>
+    <div class="ticket-row">
+      <div><span class="tk-label">From</span><span class="tk-value">KTM</span></div>
+      <div class="ticket-plane">✈</div>
+      <div><span class="tk-label">To</span><span class="tk-value">Anywhere</span></div>
+    </div>
+    <div class="ticket-divider"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
+    <div class="ticket-row small">
+      <div><span class="tk-label">Travelers</span><span class="tk-value">2–15+</span></div>
+      <div><span class="tk-label">Vehicle</span><span class="tk-value">We choose</span></div>
+      <div><span class="tk-label">Status</span><span class="tk-value tk-pending">Planning</span></div>
+    </div>
+  </div>
+</div></section>
+
+<section class="planner" id="plan"><div class="container">
+  <div class="card">
+    <div class="card-head"><div class="card-head-icon">🧳</div><div><h2>Plan my trip</h2><p>Tell us your travel plan — we'll handle the rest.</p></div></div>
+
+    <div class="step-indicators">
+      <span class="step-dot active" data-step="1"><span class="num">1</span> Details</span>
+      <span class="step-line"></span>
+      <span class="step-dot" data-step="2"><span class="num">2</span> Preferences</span>
+      <span class="step-line"></span>
+      <span class="step-dot" data-step="3"><span class="num">3</span> Review</span>
+    </div>
+
+    <form id="tripForm" novalidate>
+      <div class="field" style="position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden" aria-hidden="true">
+        <label for="company">Company</label>
+        <input id="company" name="company" tabindex="-1" autocomplete="off">
+      </div>
+
+      <div class="form-step active" data-step="1">
+        <div class="form">
+          <div class="field"><label>Name *</label><input id="name" placeholder="Full name" class="required-field"></div>
+          <div class="field"><label>Phone / WhatsApp *</label><input id="phone" type="tel" placeholder="+977 98XXXXXXXX" pattern="^[0-9+\s\-()]{7,20}$" class="required-field"></div>
+          <div class="field"><label>Email</label><input id="email" type="email" placeholder="you@example.com"></div>
+          <div class="field"><label>Travelers * <span class="hint">sizes the vehicle</span></label>
+            <select id="travelers" class="required-field" onchange="updatePriceEstimate()"><option value="">Select</option><option>1</option><option>2</option><option>3-4</option><option>5-8</option><option>9-14</option><option>15+</option></select>
+          </div>
+          <div class="field"><label>Starting location *</label>
+            <select id="start" class="required-field" onchange="handleLocationChange(); updatePriceEstimate();">
+              <option value="">Select starting point</option>
+              <option value="Kathmandu">Kathmandu</option>
+              <option value="Pokhara">Pokhara</option>
+            </select>
+          </div>
+          <div class="field"><label>Destinations *</label>
+            <select id="dest" class="required-field" onchange="updatePriceEstimate()">
+              <option value="">Select destination</option>
+              <option value="Kathmandu">Kathmandu</option>
+              <option value="Pokhara">Pokhara</option>
+              <option value="Chitwan">Chitwan</option>
+              <option value="Mustang">Mustang</option>
+              <option value="Lumbini">Lumbini</option>
+            </select>
+          </div>
+          <div class="field"><label>Select Pre-set Package</label>
+            <select id="packageSelect" onchange="selectPackage(this.value); updatePriceEstimate();">
+              <option value="" data-duration="0">Custom Trip (No Package)</option>
+              <option value="Pokhara Escape (4 Days)" data-duration="4">Pokhara Escape (4 Days)</option>
+              <option value="Chitwan Jungle Safari (3 Days)" data-duration="3">Chitwan Jungle Safari (3 Days)</option>
+              <option value="Upper Mustang Overland (7 Days)" data-duration="7">Upper Mustang Overland (7 Days)</option>
+            </select>
+          </div>
+          <div class="field"><label>Start date *</label><input id="startDate" type="date" min="" class="required-field" onchange="updatePriceEstimate(); showSeasonTip();"></div>
+          <div class="field"><label>End date *</label><input id="endDate" type="date" class="required-field" onchange="updatePriceEstimate()"></div>
+          <div class="field wide"><div class="season-tip" id="seasonTip"></div></div>
+        </div>
+        <div class="step-nav">
+          <span></span>
+          <button type="button" class="btn btn-primary" onclick="goStep(2)">Next → Preferences</button>
+        </div>
+      </div>
+
+      <div class="form-step" data-step="2">
+        <div class="form">
+          <div class="field"><label>Vehicle</label>
+            <select id="vehicle"><option value="">Not sure — recommend for me</option><option>Car</option><option>Sumo</option><option>Scorpio</option><option>Jeep</option><option>Hiace</option><option>Bus</option></select>
+          </div>
+          <div class="field"><label>Hotel preference</label>
+            <select id="hotel" onchange="updatePriceEstimate()"><option value="">Not sure — recommend for me</option><option>Budget</option><option>Standard / 3★</option><option>Comfort / 4★</option><option>Luxury / 5★</option></select>
+          </div>
+          <div class="field"><label>Budget</label>
+            <select id="budget" onchange="updatePriceEstimate()"><option value="">Not sure</option><option>Budget</option><option>Standard</option><option>Comfort</option><option>Premium</option></select>
+          </div>
+          <div class="field"><label>Activities</label><input id="activities" placeholder="Trekking, rafting, safari..."></div>
+          <div class="field wide"><label>Dietary Requirements *</label>
+            <select id="dietary" class="required-field">
+              <option value="">Select dietary needs</option>
+              <option value="None">None</option><option value="Vegetarian">Vegetarian</option>
+              <option value="Vegan">Vegan</option><option value="Gluten-Free">Gluten-Free</option><option value="Other">Other</option>
+            </select>
+          </div>
+          <div class="field wide"><label>Special requirements</label><textarea id="special" placeholder="Children, luggage, preferred pace, accessibility, etc."></textarea></div>
+          <div class="field wide">
+            <div class="price-estimate" id="priceEstimate">
+              💰 <strong>Estimated price range:</strong> <span id="estimateText">—</span>
+              <br><small style="opacity:.6;font-weight:400;">Based on your selections. Final quote sent after our team reviews your request.</small>
+            </div>
+          </div>
+          <div class="field wide" style="margin-top:-8px;">
+            <p style="font-size:12px;color:var(--ink);opacity:.6;font-style:italic;line-height:1.4;">
+              * Note: Visa rules, permit fees, and government policies may change over time. Our team will verify the latest requirements at the time of booking.
+            </p>
+          </div>
+        </div>
+        <div class="step-nav">
+          <button type="button" class="btn btn-ghost" onclick="goStep(1)">← Back</button>
+          <button type="button" class="btn btn-primary" onclick="goStep(3)">Review & Submit →</button>
+        </div>
+      </div>
+
+      <div class="form-step" data-step="3">
+        <div class="review-grid-box">
+          <h3> Review your trip request</h3>
+          <div id="reviewContent" class="review-fields"></div>
+        </div>
+        <div class="step-nav">
+          <button type="button" class="btn btn-ghost" onclick="goStep(2)">← Back</button>
+          <button class="btn btn-primary" type="submit" id="submitBtn">Submit trip request →</button>
+        </div>
+      </div>
+    </form>
+    <div id="notice" class="notice"></div>
+
+    <div id="successPanel" class="success-panel">
+      <div class="success-mark">✓</div>
+      <h3>Request received</h3>
+      <p>Our travel planner will calculate custom rates and contact you on WhatsApp, phone number, or email shortly.</p>
+      <div class="ref-chip" id="refChip"></div>
+      <div><button class="btn btn-ghost" style="margin-top:20px" onclick="resetForm()">Submit another request</button></div>
+    </div>
+
+    <div class="features">
+      <div class="feature"><span aria-hidden="true">⚡</span> Quick response<br><small>Reviewed by our team</small></div>
+      <div class="feature"><span aria-hidden="true">💬</span> Easy contact<br><small>WhatsApp or phone</small></div>
+      <div class="feature"><span aria-hidden="true">📋</span> Clear planning<br><small>Know what's included</small></div>
+      <div class="feature"><span aria-hidden="true">🤝</span> Human support<br><small>We plan with you</small></div>
+    </div>
+  </div>
+</div></section>
+
+<!-- Package Comparison Table -->
+<section class="section" id="compare" style="padding-top:0">
+  <div class="container">
+    <div class="section-head"><div class="eyebrow">Compare Packages</div><h2>Find the perfect Nepal experience</h2><p>Compare our most popular trips side by side.</p></div>
+    <div style="overflow-x:auto;">
+      <table class="compare-table">
+        <thead>
+          <tr>
+            <th>Feature</th>
+            <th style="text-align:center;">Pokhara Escape</th>
+            <th style="text-align:center;">Chitwan Safari</th>
+            <th style="text-align:center;">Mustang Overland</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr><td class="feature-label">Duration</td><td class="feature-center">4 Days / 3 Nights</td><td class="feature-center">3 Days / 2 Nights</td><td class="feature-center">7 Days / 6 Nights</td></tr>
+          <tr><td class="feature-label">Starting Price</td><td class="feature-center">$180</td><td class="feature-center">$140</td><td class="feature-center">$520</td></tr>
+          <tr><td class="feature-label">Best For</td><td class="feature-center">Relaxation & Views</td><td class="feature-center">Wildlife & Nature</td><td class="feature-center">Adventure & Culture</td></tr>
+          <tr><td class="feature-label">Difficulty</td><td class="feature-center">Easy</td><td class="feature-center">Easy</td><td class="feature-center">Moderate</td></tr>
+          <tr><td class="feature-label">Permits Needed</td><td class="feature-center">None</td><td class="feature-center">None</td><td class="feature-center">RAP + ACAP</td></tr>
+          <tr><td class="feature-label">Best Season</td><td class="feature-center">Autumn / Spring</td><td class="feature-center">Oct - March</td><td class="feature-center">June - August</td></tr>
+          <tr><td class="feature-label">Vehicle Type</td><td class="feature-center">Car / Sumo</td><td class="feature-center">Car / Sumo</td><td class="feature-center">4x4 Jeep</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section class="section" id="packages"><div class="container">
+  <div class="section-head"><div class="eyebrow">Featured Packages</div><h2>Popular curations & structured itineraries</h2><p>Select a pre-planned package, choose hotel tier, and request a personalized quotation.</p></div>
+  <div class="pkg-grid">
+    <div class="pkg-card">
+      <div class="pkg-card-body">
+        <div class="pkg-tag">4 Days / 3 Nights</div>
+        <div class="pkg-price">From $180 <small>/ person, Standard hotel · final quote after request</small></div>
+        <h3>Pokhara Escape</h3>
+        <p>Lakeside relaxing, mountain view sunrise from Sarangkot, and scenic driving.</p>
+        <div style="background: var(--paper-2); padding: 12px; border-radius: 8px; margin-bottom: 16px; border-left: 3px solid var(--marigold);">
+          <div style="font-size: 13px; font-weight: 600; color: var(--forest-dark);">🌤️ Best Time: Autumn (Sept-Nov) & Spring (March-May)</div>
+        </div>
+        <div class="pkg-hotel-select">
+          <label>Hotel Preference:</label>
+          <select id="pkgHotel1">
+            <option value="Budget">Budget</option><option value="Standard / 3★" selected>Standard / 3★</option>
+            <option value="Comfort / 4★">Comfort / 4★</option><option value="Luxury / 5★">Luxury / 5★</option>
+          </select>
+        </div>
+        <div class="itinerary-timeline">
+          <div class="itinerary-day"><div class="itinerary-day-title">Day 1: KTM to Pokhara</div><div class="itinerary-day-desc">Scenic drive, evening walk at Fewa Lake.<br><em style="color:var(--marigold-dark);font-size:12px;">🍽️ Dinner: Authentic Nepali momos</em></div></div>
+          <div class="itinerary-day"><div class="itinerary-day-title">Day 2: Sunrise & Sightseeing</div><div class="itinerary-day-desc">5:30 AM drive to Sarangkot. Davis Fall, Gupteshwor Cave.</div></div>
+          <div class="itinerary-day"><div class="itinerary-day-title">Day 3: Peace Pagoda</div><div class="itinerary-day-desc">World Peace Stupa & Pumdikot Shiva Temple.</div></div>
+          <div class="itinerary-day"><div class="itinerary-day-title">Day 4: Return to Kathmandu</div><div class="itinerary-day-desc">Breakfast at Lakeside & departure.</div></div>
+        </div>
+        <button class="btn btn-primary" style="width:100%; margin-top:auto;" onclick="openBookingDashboard('Pokhara Escape (4 Days)', 'Kathmandu', 'Pokhara', 'pkgHotel1', 4)">Request Quotation →</button>
+      </div>
+    </div>
+
+    <div class="pkg-card">
+      <div class="pkg-card-body">
+        <div class="pkg-tag">3 Days / 2 Nights</div>
+        <div class="pkg-price">From $140 <small>/ person, Standard hotel · final quote after request</small></div>
+        <h3>Chitwan Jungle Safari</h3>
+        <p>Deep jungle safari, wildlife sighting, canoeing, and cultural Tharu dance.</p>
+        <div style="background: var(--paper-2); padding: 12px; border-radius: 8px; margin-bottom: 16px; border-left: 3px solid var(--marigold);">
+          <div style="font-size: 13px; font-weight: 600; color: var(--forest-dark);">️ Best Time: Oct-March for pleasant weather</div>
+        </div>
+        <div class="pkg-hotel-select">
+          <label>Hotel Preference:</label>
+          <select id="pkgHotel2">
+            <option value="Budget">Budget</option><option value="Standard / 3★" selected>Standard / 3★</option>
+            <option value="Comfort / 4★">Comfort / 4★</option><option value="Luxury / 5★">Luxury / 5★</option>
+          </select>
+        </div>
+        <div class="itinerary-timeline">
+          <div class="itinerary-day"><div class="itinerary-day-title">Day 1: Arrival & Tharu Culture</div><div class="itinerary-day-desc">Drive to Sauraha, sunset view, cultural show.</div></div>
+          <div class="itinerary-day"><div class="itinerary-day-title">Day 2: Full Day Safari</div><div class="itinerary-day-desc">Jeep safari, Elephant Breeding Center & Canoe ride.</div></div>
+          <div class="itinerary-day"><div class="itinerary-day-title">Day 3: Bird Watching & Departure</div><div class="itinerary-day-desc">Early morning bird watching, breakfast, return.</div></div>
+        </div>
+        <button class="btn btn-primary" style="width:100%; margin-top:auto;" onclick="openBookingDashboard('Chitwan Jungle Safari (3 Days)', 'Kathmandu', 'Chitwan', 'pkgHotel2', 3)">Request Quotation →</button>
+      </div>
+    </div>
+
+    <div class="pkg-card">
+      <div class="pkg-card-body">
+        <div class="pkg-tag">7 Days / 6 Nights</div>
+        <div class="pkg-price">From $520 <small>/ person, Standard hotel · final quote after request</small></div>
+        <h3>Upper Mustang Overland</h3>
+        <p>4x4 Overland Jeep expedition into the ancient Kingdom of Lo.</p>
+        <div style="background: var(--paper-2); padding: 12px; border-radius: 8px; margin-bottom: 16px; border-left: 3px solid var(--marigold);">
+          <div style="font-size: 13px; font-weight: 600; color: var(--forest-dark);">🌤️ Best Time: June-August (Monsoon) is perfect</div>
+          <div style="font-size: 13px; font-weight: 600; color: var(--forest-dark);">📜 Permits: RAP & ACAP handled by us</div>
+        </div>
+        <div class="pkg-hotel-select">
+          <label>Hotel Preference:</label>
+          <select id="pkgHotel3">
+            <option value="Budget">Budget</option><option value="Standard / 3★" selected>Standard / 3★</option>
+            <option value="Comfort / 4★">Comfort / 4★</option><option value="Luxury / 5★">Luxury / 5★</option>
+          </select>
+        </div>
+        <div class="itinerary-timeline">
+          <div class="itinerary-day"><div class="itinerary-day-title">Day 1-2: KTM to Tatopani & Jomsom</div><div class="itinerary-day-desc">Drive through Kali Gandaki gorge.</div></div>
+          <div class="itinerary-day"><div class="itinerary-day-title">Day 3-4: Muktinath to Lo Manthang</div><div class="itinerary-day-desc">Cross mountain passes, explore Lo Manthang.</div></div>
+          <div class="itinerary-day"><div class="itinerary-day-title">Day 5-7: Chhoser Caves & Return</div><div class="itinerary-day-desc">Explore sky caves, return to Pokhara.</div></div>
+        </div>
+        <button class="btn btn-primary" style="width:100%; margin-top:auto;" onclick="openBookingDashboard('Upper Mustang Overland (7 Days)', 'Pokhara', 'Mustang', 'pkgHotel3', 7)">Request Quotation →</button>
+      </div>
+    </div>
+  </div>
+</div></section>
+
+<section class="section" id="services"><div class="container">
+  <div class="section-head"><div class="eyebrow">What we arrange</div><h2>Every moving part of a Nepal trip, in one request.</h2></div>
+  <div class="service-grid">
+    <div class="service-card"><div class="service-icon">🚙</div><h3>Transportation</h3><p>Car, Sumo, Scorpio, Jeep, Hiace or bus — matched to your group size.</p></div>
+    <div class="service-card"><div class="service-icon">🏨</div><h3>Hotels</h3><p>Picked for location, budget and the day's itinerary.</p></div>
+    <div class="service-card"><div class="service-icon">🏔️</div><h3>Tours & packages</h3><p>A popular Nepal route, or a completely custom multi-day journey.</p></div>
+    <div class="service-card"><div class="service-icon">🥾</div><h3>Activities</h3><p>Trekking, rafting, jungle safari and sightseeing.</p></div>
+    <div class="service-card"><div class="service-icon">👨‍✈️</div><h3>Drivers</h3><p>Experienced local drivers matched to your route.</p></div>
+    <div class="service-card"><div class="service-icon">🧭</div><h3>Custom trips</h3><p>Transport, hotels, activities and itinerary through one request.</p></div>
+  </div>
+</div></section>
+
+<section class="section" id="destinations"><div class="container">
+  <div class="section-head"><div class="eyebrow">Where people go</div><h2>Five regions, one planner — stamped as you go.</h2></div>
+  <div class="destination-grid">
+    <div class="stamp" style="transform:rotate(-6deg)"><div class="stamp-ring"><span class="stamp-name">Kathmandu</span><span class="stamp-tag">Valley & culture</span></div></div>
+    <div class="stamp" style="transform:rotate(4deg)"><div class="stamp-ring"><span class="stamp-name">Pokhara</span><span class="stamp-tag">Lakes & Annapurna</span></div></div>
+    <div class="stamp" style="transform:rotate(-3deg)"><div class="stamp-ring"><span class="stamp-name">Chitwan</span><span class="stamp-tag">Jungle safari</span></div></div>
+    <div class="stamp" style="transform:rotate(7deg)"><div class="stamp-ring"><span class="stamp-name">Mustang</span><span class="stamp-tag">High desert</span></div></div>
+    <div class="stamp" style="transform:rotate(-8deg)"><div class="stamp-ring"><span class="stamp-name">Lumbini</span><span class="stamp-tag">Pilgrimage</span></div></div>
+  </div>
+</div></section>
+
+<section class="section" id="trust" style="padding-top:0"><div class="container">
+  <div class="trust-strip">
+    <span>🛡️ Registered local operator</span>
+    <span>⭐ 200+ trips planned</span>
+    <span>💬 Avg. reply within a few hours</span>
+    <span>🤝 Human-reviewed itineraries</span>
+  </div>
+  <div class="section-head" style="margin-top:34px"><div class="eyebrow">What travelers say</div><h2>Planned by locals, trusted by travelers.</h2></div>
+  <div class="review-grid">
+    <div class="review-card"><div class="review-stars">★★★★★</div><p>Our Pokhara trip was arranged in under a day. The driver knew every stop and the hotel matched exactly what we asked for.</p><div class="review-who">Maria S.<span>Pokhara Escape</span></div></div>
+    <div class="review-card"><div class="review-stars">★★★★★</div><p>Chitwan safari was well organized — clear pricing, no surprises, and the staff replied fast on WhatsApp throughout.</p><div class="review-who">Daniel K.<span>Chitwan Jungle Safari</span></div></div>
+    <div class="review-card"><div class="review-stars">★★★★★</div><p>Mustang overland was the trip of a lifetime. Permits, jeep, and lodging were all handled — we just had to show up.</p><div class="review-who">Priya R.<span>Upper Mustang Overland</span></div></div>
+  </div>
+</div></section>
+
+<section class="section" id="faq" style="padding-top:0"><div class="container">
+  <div class="section-head"><div class="eyebrow">Questions</div><h2>Frequently asked questions</h2></div>
+  <div class="faq-list">
+    <div class="faq-item"><button class="faq-q" onclick="toggleFaq(this)">How fast will I get a price quote?<span class="plus">+</span></button><div class="faq-a"><p>Most requests are reviewed and quoted within a few hours during business hours.</p></div></div>
+    <div class="faq-item"><button class="faq-q" onclick="toggleFaq(this)">Do I need to pay anything to request a quote?<span class="plus">+</span></button><div class="faq-a"><p>No. Submitting a trip request is free and no payment is required until you confirm a quote.</p></div></div>
+    <div class="faq-item"><button class="faq-q" onclick="toggleFaq(this)">Can you handle visa or permit paperwork?<span class="plus">+</span></button><div class="faq-a"><p>Yes, for routes that require permits, we handle the paperwork as part of the package.</p></div></div>
+    <div class="faq-item"><button class="faq-q" onclick="toggleFaq(this)">What if my group size or dates change later?<span class="plus">+</span></button><div class="faq-a"><p>Just message us on WhatsApp or phone — we'll recalculate your quote.</p></div></div>
+  </div>
+</div></section>
+
+<section class="section dark" id="process"><div class="container">
+  <div class="section-head"><div class="eyebrow light">How it works</div><h2>Four steps, in this order.</h2><p class="light">Each step depends on the one before it — that's why we number them.</p></div>
+  <div class="steps">
+    <div class="step"><div class="step-num">01</div><h3>Send your request</h3><p>Dates, destinations, travelers, hotel preference & requirements.</p></div>
+    <div class="step"><div class="step-num">02</div><h3>We calculate & plan</h3><p>Staff reviews hotel options & vehicle route to compute exact price.</p></div>
+    <div class="step"><div class="step-num">03</div><h3>Get your price quote</h3><p>We send you a custom tailored pricing quotation via WhatsApp, Phone, or Email.</p></div>
+    <div class="step"><div class="step-num">04</div><h3>Confirm & travel</h3><p>After approval, we coordinate every service for your trip.</p></div>
+  </div>
+</div></section>
+
+<section class="section" id="contact"><div class="container contact-grid">
+  <div>
+    <h2 class="left">Let's plan your Nepal trip.</h2>
+    <p class="lede">You don't need to know which Sumo, hotel or route is best. Give us your requirements and our team will make the choices with you.</p>
+    <a class="btn btn-primary" href="#plan">Start my trip request</a>
+  </div>
+  <div class="contact-box">
+    <h3>Contact Nepal Yatra</h3>
+    <div>
+      <span>📱</span>
+      <div>
+        <b>WhatsApp / Phone</b>
+        <div style="display:flex; gap:10px; margin-top:8px; flex-wrap:wrap;">
+          <a href="https://wa.me/9779828561621?text=Hello%20Nepal%20Yatra,%20I%20want%20to%20plan%20a%20trip!" target="_blank" class="btn btn-primary" style="padding:10px 16px; font-size:13px;">💬 WhatsApp</a>
+          <a href="tel:+9779828561621" class="btn btn-ghost" style="padding:10px 16px; font-size:13px;">📞 Call Now</a>
+        </div>
+      </div>
+    </div>
+    <div><span>✉️</span><div><b>Email</b><p>hello@nepalyatra.example</p></div></div>
+    <div><span>📍</span><div><b>Service area</b><p>Nepal</p></div></div>
+  </div>
+</div></section>
+
+<footer><div class="container footer-inner">
+  <div><b>Nepal Yatra</b><br><small>Transportation • Hotels • Drivers • Tours • Custom trips</small></div>
+  <div class="legal-links"><a href="#" onclick="alert('Privacy Policy page here.'); return false;">Privacy Policy</a><a href="#" onclick="alert('Terms of Service page here.'); return false;">Terms</a></div>
+  <small class="muted">© 2026 Nepal Yatra</small>
+</div></footer>
+</div>
+
+<a class="wa-float" id="waFloat" href="https://wa.me/9779828561621?text=Hello%20Nepal%20Yatra,%20I%20want%20to%20plan%20a%20trip!" target="_blank" rel="noopener">💬</a>
+<div class="toast-stack" id="toastStack" aria-live="polite"></div>
+
+<!-- Booking Modal -->
+<div class="modal-overlay" id="bookingModal">
+  <div class="modal-card">
+    <span class="modal-close" onclick="closeBookingDashboard()">✕</span>
+    <span class="modal-badge">Booking Dashboard</span>
+    <div id="modalFormContent">
+      <h2 id="modalPkgTitle">Selected Package</h2>
+      <p style="font-size:13.5px;opacity:0.75;margin-top:4px;">Fill in your details. Our staff will review your hotel preference and calculate pricing.</p>
+      <form class="modal-form" id="modalBookingForm" novalidate>
+        <div class="field wide"><label>Full Name *</label><input type="text" id="modalName" required placeholder="John Doe"></div>
+        <div class="field wide"><label>Phone / WhatsApp Number *</label><input type="tel" id="modalPhone" required placeholder="+977 98XXXXXXXX" pattern="^[0-9+\s\-()]{7,20}$"></div>
+        <div class="field wide"><label>Email Address</label><input type="email" id="modalEmail" placeholder="you@example.com"></div>
+        <div class="field wide"><label>Travel Start Date *</label><input type="date" id="modalStartDate" required min=""></div>
+        <div class="field wide"><label>Selected Hotel Preference</label>
+          <select id="modalHotelPref">
+            <option value="Budget">Budget</option><option value="Standard / 3★">Standard / 3★</option>
+            <option value="Comfort / 4★">Comfort / 4★</option><option value="Luxury / 5★">Luxury / 5★</option>
+          </select>
+        </div>
+        <div class="field wide"><label>Number of People *</label>
+          <select id="modalTravelers" required>
+            <option value="">Select</option><option value="1">1</option><option value="2">2</option><option value="3-4">3-4</option>
+            <option value="5-8">5-8</option><option value="9-14">9-14</option><option value="15+">15+</option>
+          </select>
+        </div>
+        <div class="field wide" style="margin-top:10px;">
+          <button class="btn btn-primary" type="submit" id="modalSubmitBtn" style="width:100%;justify-content:center;">Submit for Custom Price Quote →</button>
+        </div>
+      </form>
+    </div>
+    <div id="modalSuccessPanel" class="modal-success-panel">
+      <div class="success-mark">✓</div>
+      <h3>Quotation Request Received</h3>
+      <p style="margin-top:8px;opacity:0.8;font-size:14.5px;">We have received your request! A confirmation email has been sent to your inbox. Our team will contact you shortly.</p>
+      <button class="btn btn-ghost" style="margin-top:24px;" onclick="closeBookingDashboard()">Close</button>
+    </div>
+  </div>
+</div>
+
+<script src="app.js"></script>
+</body>
+</html>
