@@ -422,7 +422,7 @@ footer{background:var(--dusk-2);color:rgba(242,239,227,0.7);padding:36px 0}
   .compare-table{font-size:13px}
   .dashboard-grid{grid-template-columns:1fr}
   .nav-links{display:none}
-  .hamburger{display:flex}
+  .hamburger{display:flex !important}
   .req-card{grid-template-columns:1fr 1fr;text-align:left}
 }
 @media(max-width:640px){
