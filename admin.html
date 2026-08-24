@@ -11,8 +11,12 @@
 <link rel="stylesheet" href="style.css">
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script type="text/javascript" src="https://cdn.jsdelivr.net/npm/@emailjs/browser@4/dist/email.min.js"></script>
+<script type="text/javascript">
+  (function() { emailjs.init("7VdQWuGwVKSwJkwcj"); })();
+</script>
 </head>
-<body>
+<body id="adminPage">
 <nav class="navbar"><div class="container nav-inner">
   <a class="logo" onclick="goPublic()"><span class="logo-mark">✦</span> Nepal <span>Yatra</span></a>
   <span class="admin-tag">Admin</span>
@@ -190,6 +194,8 @@
   </div>
 </div>
 
+<!-- Toast Stack -->
+<div class="toast-stack" id="toastStack" aria-live="polite"></div>
 
 <script src="app.js"></script>
 </body>

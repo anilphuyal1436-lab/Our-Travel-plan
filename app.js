@@ -25,7 +25,21 @@ let selectedRating = 0;
 // ========================================================================
 function showToast(message, type) {
     const stack = document.getElementById('toastStack');
-    if (!stack) return;
+    if (!stack) {
+        // Fallback: create toast stack if missing
+        const body = document.body;
+        const newStack = document.createElement('div');
+        newStack.className = 'toast-stack';
+        newStack.id = 'toastStack';
+        newStack.setAttribute('aria-live', 'polite');
+        body.appendChild(newStack);
+        const el = document.createElement('div');
+        el.className = 'toast ' + (type === 'err' ? 'err' : type === 'ok' ? 'ok' : '');
+        el.textContent = message;
+        newStack.appendChild(el);
+        setTimeout(function() { el.remove(); }, 5000);
+        return;
+    }
     const el = document.createElement('div');
     el.className = 'toast ' + (type === 'err' ? 'err' : type === 'ok' ? 'ok' : '');
     el.textContent = message;
@@ -46,6 +60,7 @@ async function sendWelcomeEmail(email, name) {
         return true;
     } catch (err) {
         console.error('Welcome email error:', err);
+        // Don't fail the flow if email fails
         return false;
     }
 }
@@ -88,7 +103,7 @@ async function adminConfirmTrip(tripId) {
         showToast('Trip confirmed!', 'ok');
         loadRequests();
     } catch (err) {
-        showToast('Failed to confirm trip.', 'err');
+        showToast('Failed to confirm trip: ' + err.message, 'err');
     }
 }
 
@@ -107,7 +122,7 @@ async function adminCancelTrip(tripId) {
         showToast('Trip cancelled.', 'ok');
         loadRequests();
     } catch (err) {
-        showToast('Failed to cancel trip.', 'err');
+        showToast('Failed to cancel trip: ' + err.message, 'err');
     }
 }
 
@@ -131,7 +146,7 @@ async function rebookTrip(tripId) {
         showToast('Trip re-booked successfully!', 'ok');
         showDashboard();
     } catch (err) {
-        showToast('Failed to re-book trip.', 'err');
+        showToast('Failed to re-book trip: ' + err.message, 'err');
     }
 }
 
@@ -147,7 +162,7 @@ async function cancelTrip(tripId) {
         showToast('Trip cancelled.', 'ok');
         await showDashboard();
     } catch (err) {
-        showToast('Failed to cancel trip.', 'err');
+        showToast('Failed to cancel trip: ' + err.message, 'err');
     }
 }
 
@@ -428,7 +443,7 @@ document.getElementById('authForm')?.addEventListener('submit', async function(e
 });
 
 // ========================================================================
-// USER DROPDOWN - FIXED CLICK (not long press)
+// USER DROPDOWN
 // ========================================================================
 function toggleUserDropdown() {
     const dropdown = document.getElementById('userDropdown');
@@ -448,7 +463,7 @@ document.addEventListener('click', function(e) {
 });
 
 // ========================================================================
-// DASHBOARD (Customer) - IMPROVED with fixed header and scrollable content
+// DASHBOARD (Customer)
 // ========================================================================
 async function showDashboard() {
     if (!sb) { showToast('Supabase not configured.', 'err'); return; }
@@ -475,12 +490,19 @@ async function showDashboard() {
         if (error) throw error;
         allTrips = data || [];
         
-        document.getElementById('dashName').textContent = currentUser.user_metadata?.full_name || currentUser.email;
-        document.getElementById('dashEmail').textContent = currentUser.email;
-        document.getElementById('dashAvatar').textContent = (currentUser.user_metadata?.full_name || currentUser.email).charAt(0).toUpperCase();
-        document.getElementById('dashTotal').textContent = data ? data.length : 0;
-        document.getElementById('dashUpcoming').textContent = data ? data.filter(t => t.status === 'Planning' || t.status === 'Quoted').length : 0;
-        document.getElementById('dashCompleted').textContent = data ? data.filter(t => t.status === 'Confirmed').length : 0;
+        const dashName = document.getElementById('dashName');
+        const dashEmail = document.getElementById('dashEmail');
+        const dashAvatar = document.getElementById('dashAvatar');
+        const dashTotal = document.getElementById('dashTotal');
+        const dashUpcoming = document.getElementById('dashUpcoming');
+        const dashCompleted = document.getElementById('dashCompleted');
+        
+        if (dashName) dashName.textContent = currentUser.user_metadata?.full_name || currentUser.email;
+        if (dashEmail) dashEmail.textContent = currentUser.email;
+        if (dashAvatar) dashAvatar.textContent = (currentUser.user_metadata?.full_name || currentUser.email).charAt(0).toUpperCase();
+        if (dashTotal) dashTotal.textContent = data ? data.length : 0;
+        if (dashUpcoming) dashUpcoming.textContent = data ? data.filter(t => t.status === 'Planning' || t.status === 'Quoted').length : 0;
+        if (dashCompleted) dashCompleted.textContent = data ? data.filter(t => t.status === 'Confirmed').length : 0;
         
         const history = document.getElementById('tripHistory');
         if (history) {
@@ -498,8 +520,8 @@ async function showDashboard() {
                     else if (statusClass === 'cancelled') statusIcon = '✕';
                     else if (statusClass === 'lost') statusIcon = '⚠️';
                     return `
-                        <div class="trip-history-item" style="flex-wrap:wrap; gap:10px; padding:14px 0; border-bottom:1px solid var(--line);">
-                            <div class="trip-info" style="flex:1; min-width:150px;">
+                        <div class="trip-history-item">
+                            <div class="trip-info">
                                 <strong>${trip.destinations || 'Nepal Trip'}</strong>
                                 <span style="opacity:.6;font-size:12px;display:block;">${trip.start_date || 'Dates TBD'} ${trip.end_date ? '→ ' + trip.end_date : ''}</span>
                                 ${trip.hotel ? `<span style="opacity:.5;font-size:11px;display:block;">🏨 ${trip.hotel}</span>` : ''}
@@ -516,11 +538,9 @@ async function showDashboard() {
             }
         }
         
-        // Show dashboard modal with fixed positioning
         const modal = document.getElementById('dashboardModal');
         if (modal) {
             modal.classList.add('active');
-            // Make sure scroll works inside the modal
             const content = modal.querySelector('.dashboard-content');
             if (content) {
                 content.style.maxHeight = '60vh';
@@ -528,7 +548,6 @@ async function showDashboard() {
             }
         }
         
-        // Prevent body scroll
         document.body.style.overflow = 'hidden';
         document.body.classList.add('modal-open');
         
@@ -540,7 +559,8 @@ async function showDashboard() {
 function closeDashboard() {
     const modal = document.getElementById('dashboardModal');
     if (modal) modal.classList.remove('active');
-    document.getElementById('tripDetailsContainer').style.display = 'none';
+    const details = document.getElementById('tripDetailsContainer');
+    if (details) details.style.display = 'none';
     document.body.style.overflow = '';
     document.body.classList.remove('modal-open');
 }
@@ -563,16 +583,20 @@ function showProfile() {
         currentUser = session.user;
         const dropdown = document.getElementById('userDropdown');
         if (dropdown) dropdown.classList.remove('show');
-        document.getElementById('profileName').value = currentUser?.user_metadata?.full_name || '';
-        document.getElementById('profilePhone').value = currentUser?.user_metadata?.phone || '';
-        document.getElementById('profileModal').classList.add('active');
+        const profileName = document.getElementById('profileName');
+        const profilePhone = document.getElementById('profilePhone');
+        if (profileName) profileName.value = currentUser?.user_metadata?.full_name || '';
+        if (profilePhone) profilePhone.value = currentUser?.user_metadata?.phone || '';
+        const modal = document.getElementById('profileModal');
+        if (modal) modal.classList.add('active');
         document.body.style.overflow = 'hidden';
         document.body.classList.add('modal-open');
     });
 }
 
 function closeProfile() {
-    document.getElementById('profileModal')?.classList.remove('active');
+    const modal = document.getElementById('profileModal');
+    if (modal) modal.classList.remove('active');
     document.body.style.overflow = '';
     document.body.classList.remove('modal-open');
 }
@@ -610,7 +634,7 @@ async function updateProfile() {
             closeProfile();
             showAuthModal('login');
         } else {
-            showToast('Error updating profile.', 'err');
+            showToast('Error updating profile: ' + err.message, 'err');
         }
     }
 }
@@ -629,10 +653,15 @@ if (isConfigured) {
                     if (isUserAdmin(session.user)) {
                         showAdminShell();
                     } else {
-                        document.getElementById('gate').style.display = 'block';
-                        document.getElementById('adminShell').classList.remove('active');
-                        document.getElementById('loginError').textContent = 'This account does not have admin privileges.';
-                        document.getElementById('loginError').style.display = 'block';
+                        const gate = document.getElementById('gate');
+                        const shell = document.getElementById('adminShell');
+                        const errorEl = document.getElementById('loginError');
+                        if (gate) gate.style.display = 'block';
+                        if (shell) shell.classList.remove('active');
+                        if (errorEl) {
+                            errorEl.textContent = 'This account does not have admin privileges.';
+                            errorEl.style.display = 'block';
+                        }
                     }
                 }
             }
@@ -644,9 +673,12 @@ if (isConfigured) {
             closeAuthModal();
             const onAdminPage = !!document.getElementById('adminPage');
             if (onAdminPage) {
-                document.getElementById('gate').style.display = 'block';
-                document.getElementById('adminShell').classList.remove('active');
-                document.getElementById('loginError').style.display = 'none';
+                const gate = document.getElementById('gate');
+                const shell = document.getElementById('adminShell');
+                const errorEl = document.getElementById('loginError');
+                if (gate) gate.style.display = 'block';
+                if (shell) shell.classList.remove('active');
+                if (errorEl) errorEl.style.display = 'none';
             }
         }
     });
@@ -694,7 +726,8 @@ function goPublic() { window.location.href = 'index.html'; }
 function initAdminGate() {
     window.scrollTo(0, 0);
     if (!isConfigured) {
-        document.getElementById('setupWarn').style.display = 'block';
+        const warn = document.getElementById('setupWarn');
+        if (warn) warn.style.display = 'block';
         return;
     }
     sb.auth.getSession().then(({ data: { session } }) => {
@@ -702,22 +735,33 @@ function initAdminGate() {
             currentUser = session.user;
             showAdminShell();
         } else if (session && !isUserAdmin(session.user)) {
-            document.getElementById('gate').style.display = 'block';
-            document.getElementById('adminShell').classList.remove('active');
-            document.getElementById('loginError').textContent = 'This account does not have admin privileges.';
-            document.getElementById('loginError').style.display = 'block';
-            document.getElementById('staffEmail').value = '';
-            document.getElementById('staffPassword').value = '';
+            const gate = document.getElementById('gate');
+            const shell = document.getElementById('adminShell');
+            const errorEl = document.getElementById('loginError');
+            const emailField = document.getElementById('staffEmail');
+            const passwordField = document.getElementById('staffPassword');
+            if (gate) gate.style.display = 'block';
+            if (shell) shell.classList.remove('active');
+            if (errorEl) {
+                errorEl.textContent = 'This account does not have admin privileges.';
+                errorEl.style.display = 'block';
+            }
+            if (emailField) emailField.value = '';
+            if (passwordField) passwordField.value = '';
         } else {
-            document.getElementById('gate').style.display = 'block';
-            document.getElementById('adminShell').classList.remove('active');
+            const gate = document.getElementById('gate');
+            const shell = document.getElementById('adminShell');
+            if (gate) gate.style.display = 'block';
+            if (shell) shell.classList.remove('active');
         }
     });
 }
 
 function showAdminShell() {
-    document.getElementById('gate').style.display = 'none';
-    document.getElementById('adminShell').classList.add('active');
+    const gate = document.getElementById('gate');
+    const shell = document.getElementById('adminShell');
+    if (gate) gate.style.display = 'none';
+    if (shell) shell.classList.add('active');
     loadRequests();
     loadCommunications();
     loadCalendar();
@@ -725,11 +769,16 @@ function showAdminShell() {
 }
 
 function hideAdminShell() {
-    document.getElementById('gate').style.display = 'block';
-    document.getElementById('adminShell').classList.remove('active');
-    document.getElementById('staffEmail').value = '';
-    document.getElementById('staffPassword').value = '';
-    document.getElementById('loginError').style.display = 'none';
+    const gate = document.getElementById('gate');
+    const shell = document.getElementById('adminShell');
+    const emailField = document.getElementById('staffEmail');
+    const passwordField = document.getElementById('staffPassword');
+    const errorEl = document.getElementById('loginError');
+    if (gate) gate.style.display = 'block';
+    if (shell) shell.classList.remove('active');
+    if (emailField) emailField.value = '';
+    if (passwordField) passwordField.value = '';
+    if (errorEl) errorEl.style.display = 'none';
 }
 
 async function logoutAdmin() {
@@ -765,7 +814,9 @@ function closeMobileMenu() {
     document.body.style.overflow = '';
 }
 
-function toggleFaq(btn) { if (btn) btn.parentElement.classList.toggle('open'); }
+function toggleFaq(btn) { 
+    if (btn) btn.parentElement.classList.toggle('open'); 
+}
 
 // ========================================================================
 // SEASON TIP
@@ -801,30 +852,47 @@ function showSeasonTip() {
 function openBookingDashboard(pkgName, startLoc, destLoc, hotelSelectId, durationDays) {
     const chosenHotel = document.getElementById(hotelSelectId) ? document.getElementById(hotelSelectId).value : 'Standard / 3★';
     currentSelectedPackage = { pkgName, startLoc, destLoc, hotel: chosenHotel, durationDays: durationDays || 3 };
-    document.getElementById('modalPkgTitle').textContent = pkgName;
-    document.getElementById('modalHotelPref').value = chosenHotel;
-    document.getElementById('modalFormContent').style.display = 'block';
-    document.getElementById('modalSuccessPanel').classList.remove('show');
-    document.getElementById('bookingModal').classList.add('active');
+    const title = document.getElementById('modalPkgTitle');
+    const hotelPref = document.getElementById('modalHotelPref');
+    if (title) title.textContent = pkgName;
+    if (hotelPref) hotelPref.value = chosenHotel;
+    const formContent = document.getElementById('modalFormContent');
+    const successPanel = document.getElementById('modalSuccessPanel');
+    if (formContent) formContent.style.display = 'block';
+    if (successPanel) successPanel.classList.remove('show');
+    const modal = document.getElementById('bookingModal');
+    if (modal) modal.classList.add('active');
     document.body.style.overflow = 'hidden';
     document.body.classList.add('modal-open');
     if (currentUser) {
-        document.getElementById('modalName').value = currentUser.user_metadata?.full_name || '';
-        document.getElementById('modalEmail').value = currentUser.email || '';
-        document.getElementById('modalPhone').value = currentUser.user_metadata?.phone || '';
+        const nameField = document.getElementById('modalName');
+        const emailField = document.getElementById('modalEmail');
+        const phoneField = document.getElementById('modalPhone');
+        if (nameField) nameField.value = currentUser.user_metadata?.full_name || '';
+        if (emailField) emailField.value = currentUser.email || '';
+        if (phoneField) phoneField.value = currentUser.user_metadata?.phone || '';
     }
     window._lastFocusedBeforeModal = document.activeElement;
-    setTimeout(function() { var first = document.getElementById('modalName'); if (first) first.focus(); }, 50);
+    setTimeout(function() { 
+        var first = document.getElementById('modalName'); 
+        if (first) first.focus(); 
+    }, 50);
 }
 
 function closeBookingDashboard() {
-    document.getElementById('bookingModal').classList.remove('active');
-    document.getElementById('modalBookingForm').reset();
-    document.getElementById('modalFormContent').style.display = 'block';
-    document.getElementById('modalSuccessPanel').classList.remove('show');
+    const modal = document.getElementById('bookingModal');
+    if (modal) modal.classList.remove('active');
+    const form = document.getElementById('modalBookingForm');
+    if (form) form.reset();
+    const formContent = document.getElementById('modalFormContent');
+    const successPanel = document.getElementById('modalSuccessPanel');
+    if (formContent) formContent.style.display = 'block';
+    if (successPanel) successPanel.classList.remove('show');
     document.body.style.overflow = '';
     document.body.classList.remove('modal-open');
-    if (window._lastFocusedBeforeModal && window._lastFocusedBeforeModal.focus) { window._lastFocusedBeforeModal.focus(); }
+    if (window._lastFocusedBeforeModal && window._lastFocusedBeforeModal.focus) { 
+        window._lastFocusedBeforeModal.focus(); 
+    }
 }
 
 document.getElementById('modalBookingForm')?.addEventListener('submit', async function(e) {
@@ -885,8 +953,10 @@ document.getElementById('modalBookingForm')?.addEventListener('submit', async fu
         }
     }
     if (btn) { btn.disabled = false; btn.innerHTML = 'Submit for Custom Price Quote →'; }
-    document.getElementById('modalFormContent').style.display = 'none';
-    document.getElementById('modalSuccessPanel').classList.add('show');
+    const formContent = document.getElementById('modalFormContent');
+    const successPanel = document.getElementById('modalSuccessPanel');
+    if (formContent) formContent.style.display = 'none';
+    if (successPanel) successPanel.classList.add('show');
 });
 
 // ========================================================================
@@ -898,16 +968,40 @@ function handleLocationChange() {
     if (!destSelect) return;
     for (let i = 0; i < destSelect.options.length; i++) {
         const opt = destSelect.options[i];
-        if (opt.value === startVal && startVal !== '') { opt.disabled = true; if (destSelect.value === startVal) destSelect.value = ''; } else { opt.disabled = false; }
+        if (opt.value === startVal && startVal !== '') { 
+            opt.disabled = true; 
+            if (destSelect.value === startVal) destSelect.value = ''; 
+        } else { 
+            opt.disabled = false; 
+        }
     }
 }
 
 function selectPackage(val) {
     const destSelect = document.getElementById('dest');
-    if (!val) { const endDate = document.getElementById('endDate'); if (endDate) endDate.readOnly = false; return; }
-    if (val.includes('Pokhara')) { document.getElementById('start').value = 'Kathmandu'; handleLocationChange(); if (destSelect) destSelect.value = 'Pokhara'; }
-    else if (val.includes('Chitwan')) { document.getElementById('start').value = 'Kathmandu'; handleLocationChange(); if (destSelect) destSelect.value = 'Chitwan'; }
-    else if (val.includes('Mustang')) { document.getElementById('start').value = 'Pokhara'; handleLocationChange(); if (destSelect) destSelect.value = 'Mustang'; }
+    if (!val) { 
+        const endDate = document.getElementById('endDate'); 
+        if (endDate) endDate.readOnly = false; 
+        return; 
+    }
+    if (val.includes('Pokhara')) { 
+        const start = document.getElementById('start');
+        if (start) start.value = 'Kathmandu'; 
+        handleLocationChange(); 
+        if (destSelect) destSelect.value = 'Pokhara'; 
+    }
+    else if (val.includes('Chitwan')) { 
+        const start = document.getElementById('start');
+        if (start) start.value = 'Kathmandu'; 
+        handleLocationChange(); 
+        if (destSelect) destSelect.value = 'Chitwan'; 
+    }
+    else if (val.includes('Mustang')) { 
+        const start = document.getElementById('start');
+        if (start) start.value = 'Pokhara'; 
+        handleLocationChange(); 
+        if (destSelect) destSelect.value = 'Mustang'; 
+    }
     autoCalculateDates();
 }
 
@@ -920,7 +1014,10 @@ function autoCalculateDates() {
     if (!startInput || !endInput) return;
     if (duration > 0) {
         let startDateObj = startInput.value ? new Date(startInput.value) : new Date();
-        if (!startInput.value) { startDateObj.setDate(startDateObj.getDate() + 1); startInput.value = startDateObj.toISOString().split('T')[0]; }
+        if (!startInput.value) { 
+            startDateObj.setDate(startDateObj.getDate() + 1); 
+            startInput.value = startDateObj.toISOString().split('T')[0]; 
+        }
         const endDateObj = new Date(startDateObj);
         endDateObj.setDate(startDateObj.getDate() + duration);
         endInput.value = endDateObj.toISOString().split('T')[0];
@@ -1029,9 +1126,14 @@ function updatePriceEstimate() {
     else {
         var sVal = document.getElementById('startDate')?.value;
         var eVal = document.getElementById('endDate')?.value;
-        if (sVal && eVal) { var d1 = new Date(sVal); var d2 = new Date(eVal); duration = Math.max(1, Math.ceil((d2 - d1) / 86400000)); }
+        if (sVal && eVal) { 
+            var d1 = new Date(sVal); 
+            var d2 = new Date(eVal); 
+            var diffTime = Math.abs(d2 - d1);
+            duration = Math.max(1, Math.ceil(diffTime / (1000 * 60 * 60 * 24)));
+        }
     }
-    if (start && dest && duration > 0) {
+    if (start && dest && duration > 0 && !isNaN(duration) && duration < 365) {
         var estimated = Math.round(basePerDay * duration * hotelMult * budgetMult * travelerDiscount);
         var min = Math.round(estimated * 0.75);
         var max = Math.round(estimated * 1.25);
@@ -1049,11 +1151,18 @@ function resetForm() {
     if (form) form.reset();
     const endDate = document.getElementById('endDate');
     if (endDate) endDate.readOnly = false;
-    document.getElementById('successPanel')?.classList.remove('show');
-    document.getElementById('notice')?.classList.remove('show');
-    document.getElementById('priceEstimate')?.classList.remove('show');
-    document.getElementById('seasonTip').style.display = 'none';
-    document.querySelectorAll('.required-field').forEach(f => { f.style.borderColor = ''; f.style.backgroundColor = ''; });
+    const successPanel = document.getElementById('successPanel');
+    const notice = document.getElementById('notice');
+    const priceEstimate = document.getElementById('priceEstimate');
+    const seasonTip = document.getElementById('seasonTip');
+    if (successPanel) successPanel.classList.remove('show');
+    if (notice) notice.classList.remove('show');
+    if (priceEstimate) priceEstimate.classList.remove('show');
+    if (seasonTip) seasonTip.style.display = 'none';
+    document.querySelectorAll('.required-field').forEach(f => { 
+        f.style.borderColor = ''; 
+        f.style.backgroundColor = ''; 
+    });
     if (currentUser) {
         const nameField = document.getElementById('name');
         const emailField = document.getElementById('email');
@@ -1067,7 +1176,10 @@ function resetForm() {
 
 document.getElementById('tripForm')?.addEventListener('submit', async function(e) {
     e.preventDefault();
-    if (!validateStep(1) || !validateStep(2)) { showToast('Please fill in all required fields.', 'err'); return; }
+    if (!validateStep(1) || !validateStep(2)) { 
+        showToast('Please fill in all required fields.', 'err'); 
+        return; 
+    }
     var btn = document.getElementById('submitBtn');
     var n = document.getElementById('notice');
     if (n) n.classList.remove('show');
@@ -1076,9 +1188,12 @@ document.getElementById('tripForm')?.addEventListener('submit', async function(e
         return;
     }
     if (document.getElementById('company')?.value) {
-        document.getElementById('tripForm').style.display = 'none';
-        document.getElementById('successPanel').classList.add('show');
-        document.getElementById('refChip').textContent = 'Reference: pending';
+        const tripForm = document.getElementById('tripForm');
+        const successPanel = document.getElementById('successPanel');
+        const refChip = document.getElementById('refChip');
+        if (tripForm) tripForm.style.display = 'none';
+        if (successPanel) successPanel.classList.add('show');
+        if (refChip) refChip.textContent = 'Reference: pending';
         return;
     }
     var selectedPkg = document.getElementById('packageSelect')?.value;
@@ -1131,9 +1246,12 @@ document.getElementById('tripForm')?.addEventListener('submit', async function(e
                 console.log('✅ Confirmation email sent to:', userEmail);
             } catch (emailErr) { console.error("EmailJS error:", emailErr); }
         }
-        document.getElementById('tripForm').style.display = 'none';
-        document.getElementById('successPanel').classList.add('show');
-        document.getElementById('refChip').textContent = 'Reference: NPY-' + Date.now().toString().slice(-6).toUpperCase();
+        const tripForm = document.getElementById('tripForm');
+        const successPanel = document.getElementById('successPanel');
+        const refChip = document.getElementById('refChip');
+        if (tripForm) tripForm.style.display = 'none';
+        if (successPanel) successPanel.classList.add('show');
+        if (refChip) refChip.textContent = 'Reference: NPY-' + Date.now().toString().slice(-6).toUpperCase();
         showToast('Request submitted successfully!', 'ok');
     } catch (err) {
         console.error('Could not save trip request:', err);
@@ -1150,6 +1268,8 @@ document.getElementById('tripForm')?.addEventListener('submit', async function(e
 async function loadRequests() {
     var listEl = document.getElementById('reqList');
     if (!isConfigured || !listEl) return;
+    // Show loading
+    listEl.innerHTML = '<div class="empty-state"><div class="spinner" style="margin:0 auto;"></div><p>Loading requests...</p></div>';
     try {
         const { data, error } = await sb.from('trip_requests').select('*').order('created_at', { ascending: false });
         if (error) throw error;
@@ -1222,23 +1342,32 @@ function renderRequests(requests) {
             '<div><div class="who">' + escapeHtml(r.name || 'Unnamed traveler') + '</div><div class="meta">' + escapeHtml(r.travelers || '?') + ' travelers · ' + escapeHtml(r.phone || r.email || 'no contact') + '</div></div>' +
             '<div><div class="route">' + escapeHtml(route) + '</div><div class="tag">' + escapeHtml(dates) + '</div></div>' +
             '<div><div class="route">Hotel: ' + escapeHtml(r.hotel || 'Not sure') + '</div><div class="tag">Note: ' + escapeHtml(r.special || 'Standard') + '</div></div>' +
-            '<div class="actions" style="flex-wrap:wrap; gap:6px;">' + actionsHtml + '</div>';
+            '<div class="actions">' + actionsHtml + '</div>';
         listEl.appendChild(card);
     });
 }
 
 function updateKpis(requests) {
-    document.getElementById('kpiTotal').textContent = requests.length;
-    document.getElementById('kpiPlanning').textContent = requests.filter(r => r.status === 'Planning').length;
-    document.getElementById('kpiQuoted').textContent = requests.filter(r => r.status === 'Quoted').length;
-    document.getElementById('kpiConfirmed').textContent = requests.filter(r => r.status === 'Confirmed').length;
-    document.getElementById('kpiLost').textContent = requests.filter(r => r.status === 'Lost').length;
-    document.getElementById('kpiCancelled').textContent = requests.filter(r => r.status === 'Cancelled').length;
+    const kpiTotal = document.getElementById('kpiTotal');
+    const kpiPlanning = document.getElementById('kpiPlanning');
+    const kpiQuoted = document.getElementById('kpiQuoted');
+    const kpiConfirmed = document.getElementById('kpiConfirmed');
+    const kpiLost = document.getElementById('kpiLost');
+    const kpiCancelled = document.getElementById('kpiCancelled');
+    const kpiTopDest = document.getElementById('kpiTopDest');
+    
+    if (kpiTotal) kpiTotal.textContent = requests.length;
+    if (kpiPlanning) kpiPlanning.textContent = requests.filter(r => r.status === 'Planning').length;
+    if (kpiQuoted) kpiQuoted.textContent = requests.filter(r => r.status === 'Quoted').length;
+    if (kpiConfirmed) kpiConfirmed.textContent = requests.filter(r => r.status === 'Confirmed').length;
+    if (kpiLost) kpiLost.textContent = requests.filter(r => r.status === 'Lost').length;
+    if (kpiCancelled) kpiCancelled.textContent = requests.filter(r => r.status === 'Cancelled').length;
+    
     // Top Destination
     const destCount = {};
     requests.forEach(r => { if (r.destinations) destCount[r.destinations] = (destCount[r.destinations] || 0) + 1; });
     const top = Object.entries(destCount).sort((a,b) => b[1] - a[1]).slice(0,3);
-    document.getElementById('kpiTopDest').textContent = top.map(([d,c]) => `${d}(${c})`).join(' ') || '-';
+    if (kpiTopDest) kpiTopDest.textContent = top.map(([d,c]) => `${d}(${c})`).join(' ') || '-';
 }
 
 async function updateStatus(id, newStatus, selEl) {
@@ -1254,7 +1383,7 @@ async function updateStatus(id, newStatus, selEl) {
         }
         showToast('Status updated to ' + newStatus + '.', 'ok');
     } catch (err) {
-        showToast('Could not update status.', 'err');
+        showToast('Could not update status: ' + err.message, 'err');
     }
 }
 
@@ -1275,7 +1404,10 @@ function exportRequests() {
         r.start_location || '', r.destinations || '', r.start_date || '', r.end_date || '',
         r.hotel || '', r.budget || '', r.activities || '', r.special || '', r.status || ''
     ]);
-    const csv = [headers.join(','), ...rows.map(r => r.map(c => '"' + (c || '').replace(/"/g, '""') + '"').join(','))].join('\n');
+    const csv = [headers.join(','), ...rows.map(r => r.map(c => {
+        const cleaned = String(c || '').replace(/[^\x20-\x7E]/g, '');
+        return '"' + cleaned.replace(/"/g, '""') + '"';
+    }).join(','))].join('\n');
     const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
@@ -1285,15 +1417,18 @@ function exportRequests() {
     showToast('Export complete!', 'ok');
 }
 
-function escapeHtml(str) { return String(str).replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c])); }
+function escapeHtml(str) { 
+    return String(str).replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c])); 
+}
 
 // ========================================================================
-// PHASE 4 – TAB SWITCHING, COMMS, CALENDAR, ANALYTICS (No Itinerary)
+// PHASE 4 – TAB SWITCHING, COMMS, CALENDAR, ANALYTICS
 // ========================================================================
 function switchAdminTab(tab) {
     document.querySelectorAll('.admin-tab-content').forEach(el => el.style.display = 'none');
     const contentMap = {
         'requests': 'tabRequestsContent',
+        'itinerary': 'tabItineraryContent',
         'calendar': 'tabCalendarContent',
         'communications': 'tabCommunicationsContent',
         'analytics': 'tabAnalyticsContent'
@@ -1306,6 +1441,7 @@ function switchAdminTab(tab) {
     });
     const buttonMap = {
         'requests': 'tabRequests',
+        'itinerary': 'tabItinerary',
         'calendar': 'tabCalendar',
         'communications': 'tabCommunications',
         'analytics': 'tabAnalytics'
@@ -1318,6 +1454,19 @@ function switchAdminTab(tab) {
     if (tab === 'calendar') loadCalendar();
     if (tab === 'communications') loadCommunications();
     if (tab === 'analytics') loadAnalytics();
+    if (tab === 'itinerary') loadItineraryBuilder();
+}
+
+// ========================================================================
+// ITINERARY BUILDER
+// ========================================================================
+let currentItineraryTripId = null;
+let itineraryDays = [];
+
+function loadItineraryBuilder() {
+    // This is a placeholder for the itinerary builder
+    // In a real implementation, this would load existing itineraries
+    console.log('Itinerary builder loaded');
 }
 
 // ========================================================================
@@ -1335,30 +1484,41 @@ async function saveCommunication() {
         showToast('Communication logged!', 'ok');
         closeCommModal();
         loadCommunications();
-    } catch (err) { showToast('Failed to log communication.', 'err'); }
+    } catch (err) { 
+        showToast('Failed to log communication: ' + err.message, 'err'); 
+    }
 }
 
 function closeCommModal() {
-    document.getElementById('commModal').classList.remove('active');
-    document.getElementById('commForm').reset();
+    const modal = document.getElementById('commModal');
+    if (modal) modal.classList.remove('active');
+    const form = document.getElementById('commForm');
+    if (form) form.reset();
     document.body.style.overflow = '';
     document.body.classList.remove('modal-open');
 }
 
 function showNewCommModal() {
-    document.getElementById('commModal').classList.add('active');
+    const modal = document.getElementById('commModal');
+    if (modal) modal.classList.add('active');
     document.body.style.overflow = 'hidden';
     document.body.classList.add('modal-open');
 }
 
 async function loadCommunications() {
     if (!isConfigured) return;
+    const container = document.getElementById('commList');
+    if (!container) return;
+    container.innerHTML = '<div class="empty-state"><div class="spinner" style="margin:0 auto;"></div><p>Loading communications...</p></div>';
     try {
         const { data, error } = await sb.from('communications').select('*').order('sent_at', { ascending: false });
         if (error) throw error;
         allCommunications = data || [];
         renderCommunications(data);
-    } catch (err) { console.error('Error loading communications:', err); }
+    } catch (err) { 
+        console.error('Error loading communications:', err);
+        container.innerHTML = '<div class="empty-state"><p style="color:#8a3a2f;">Error loading communications.</p></div>';
+    }
 }
 
 function renderCommunications(comms) {
@@ -1402,7 +1562,9 @@ async function loadCalendar() {
         if (error) throw error;
         calendarTrips = data || [];
         renderCalendar(calendarMonth, calendarYear);
-    } catch (err) { console.error('Error loading calendar:', err); }
+    } catch (err) { 
+        console.error('Error loading calendar:', err);
+    }
 }
 
 function changeCalendarMonth(delta) {
@@ -1419,6 +1581,7 @@ function renderCalendar(month, year) {
         const monthNames = ['January','February','March','April','May','June','July','August','September','October','November','December'];
         title.textContent = monthNames[month] + ' ' + year;
     }
+    if (!grid) return;
     grid.innerHTML = '';
     ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].forEach(day => {
         const d = document.createElement('div');
@@ -1430,26 +1593,39 @@ function renderCalendar(month, year) {
     const daysInMonth = new Date(year, month + 1, 0).getDate();
     const today = new Date();
     for (let i = 0; i < firstDay; i++) {
-        const d = document.createElement('div'); d.className = 'calendar-day empty'; grid.appendChild(d);
+        const d = document.createElement('div'); 
+        d.className = 'calendar-day empty'; 
+        grid.appendChild(d);
     }
     for (let day = 1; day <= daysInMonth; day++) {
         const isToday = today.getFullYear() === year && today.getMonth() === month && today.getDate() === day;
-        const d = document.createElement('div'); d.className = 'calendar-day'; if (isToday) d.style.borderColor = '#2f6f4f'; d.style.borderWidth = isToday ? '2px' : '1px';
-        const num = document.createElement('span'); num.className = 'day-number'; num.textContent = day; if (isToday) num.style.color = '#2f6f4f'; d.appendChild(num);
+        const d = document.createElement('div'); 
+        d.className = 'calendar-day'; 
+        if (isToday) { 
+            d.style.borderColor = '#2f6f4f'; 
+            d.style.borderWidth = '2px'; 
+        }
+        const num = document.createElement('span'); 
+        num.className = 'day-number'; 
+        num.textContent = day; 
+        if (isToday) num.style.color = '#2f6f4f'; 
+        d.appendChild(num);
         const trips = calendarTrips.filter(t => {
             if (!t.start_date) return false;
             const tripDate = new Date(t.start_date);
             return tripDate.getFullYear() === year && tripDate.getMonth() === month && tripDate.getDate() === day;
         });
         trips.slice(0,2).forEach(trip => {
-            const tripEl = document.createElement('div'); tripEl.className = `day-trip ${(trip.status || 'planning').toLowerCase()}`;
+            const tripEl = document.createElement('div'); 
+            tripEl.className = `day-trip ${(trip.status || 'planning').toLowerCase()}`;
             tripEl.textContent = trip.destinations || 'Trip';
             tripEl.title = `${trip.name || 'Customer'} - ${trip.destinations}`;
             tripEl.onclick = (e) => { e.stopPropagation(); showTripOnCalendar(trip); };
             d.appendChild(tripEl);
         });
         if (trips.length > 2) {
-            const more = document.createElement('div'); more.className = 'day-trip';
+            const more = document.createElement('div'); 
+            more.className = 'day-trip';
             more.textContent = `+${trips.length - 2} more`;
             more.style.cssText = 'font-size:8px; opacity:0.5; background:transparent;';
             d.appendChild(more);
@@ -1461,6 +1637,7 @@ function renderCalendar(month, year) {
 function showTripOnCalendar(trip) {
     const details = document.getElementById('calendarTripDetails');
     const info = document.getElementById('calendarTripInfo');
+    if (!details || !info) return;
     details.style.display = 'block';
     info.innerHTML = `
         <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
@@ -1486,57 +1663,63 @@ function showTripOnCalendar(trip) {
 async function sendTripReminders() {
     if (!confirm('Send reminder emails to customers with trips in the next 7 days?')) return;
     const today = new Date();
-    const sevenDaysLater = new Date(); sevenDaysLater.setDate(today.getDate() + 7);
-    const { data: trips, error } = await sb
-        .from('trip_requests')
-        .select('*')
-        .eq('status', 'Confirmed')
-        .gte('start_date', today.toISOString().split('T')[0])
-        .lte('start_date', sevenDaysLater.toISOString().split('T')[0])
-        .eq('reminder_sent', false);
-    if (error) { showToast('Error fetching trips.', 'err'); return; }
-    if (trips.length === 0) { showToast('No upcoming trips to remind.', 'ok'); return; }
-    let sentCount = 0;
-    for (const trip of trips) {
-        try {
-            await emailjs.send("service_u5n4wos", "template_wi2nufm", {
-                to_name: trip.name,
-                to_email: trip.email,
-                message: `🔔 Reminder: Your trip to ${trip.destinations} starts on ${trip.start_date}. Check your dashboard for details.`
-            });
-            await sb.from('trip_requests').update({ reminder_sent: true }).eq('id', trip.id);
-            sentCount++;
-        } catch (err) { console.error('Failed to send reminder to', trip.email, err); }
+    const sevenDaysLater = new Date(); 
+    sevenDaysLater.setDate(today.getDate() + 7);
+    try {
+        const { data: trips, error } = await sb
+            .from('trip_requests')
+            .select('*')
+            .eq('status', 'Confirmed')
+            .gte('start_date', today.toISOString().split('T')[0])
+            .lte('start_date', sevenDaysLater.toISOString().split('T')[0]);
+        if (error) { showToast('Error fetching trips.', 'err'); return; }
+        if (trips.length === 0) { showToast('No upcoming trips to remind.', 'ok'); return; }
+        let sentCount = 0;
+        for (const trip of trips) {
+            try {
+                await emailjs.send("service_u5n4wos", "template_wi2nufm", {
+                    to_name: trip.name,
+                    to_email: trip.email,
+                    message: `🔔 Reminder: Your trip to ${trip.destinations} starts on ${trip.start_date}. Check your dashboard for details.`
+                });
+                sentCount++;
+            } catch (err) { console.error('Failed to send reminder to', trip.email, err); }
+        }
+        showToast(`Sent ${sentCount} reminder(s).`, 'ok');
+    } catch (err) {
+        showToast('Error sending reminders.', 'err');
     }
-    showToast(`Sent ${sentCount} reminder(s).`, 'ok');
 }
 
 async function sendFollowUps() {
     if (!confirm('Send follow-up emails to customers who completed trips in the last 7 days?')) return;
     const today = new Date();
-    const sevenDaysAgo = new Date(); sevenDaysAgo.setDate(today.getDate() - 7);
-    const { data: trips, error } = await sb
-        .from('trip_requests')
-        .select('*')
-        .eq('status', 'Confirmed')
-        .lte('end_date', today.toISOString().split('T')[0])
-        .gte('end_date', sevenDaysAgo.toISOString().split('T')[0])
-        .eq('follow_up_sent', false);
-    if (error) { showToast('Error fetching completed trips.', 'err'); return; }
-    if (trips.length === 0) { showToast('No completed trips to follow up.', 'ok'); return; }
-    let sentCount = 0;
-    for (const trip of trips) {
-        try {
-            await emailjs.send("service_u5n4wos", "template_wi2nufm", {
-                to_name: trip.name,
-                to_email: trip.email,
-                message: `🌟 How was your trip to ${trip.destinations}? We'd love your feedback! Please leave a review in your dashboard.`
-            });
-            await sb.from('trip_requests').update({ follow_up_sent: true }).eq('id', trip.id);
-            sentCount++;
-        } catch (err) { console.error('Failed to send follow-up to', trip.email, err); }
+    const sevenDaysAgo = new Date(); 
+    sevenDaysAgo.setDate(today.getDate() - 7);
+    try {
+        const { data: trips, error } = await sb
+            .from('trip_requests')
+            .select('*')
+            .eq('status', 'Confirmed')
+            .lte('end_date', today.toISOString().split('T')[0])
+            .gte('end_date', sevenDaysAgo.toISOString().split('T')[0]);
+        if (error) { showToast('Error fetching completed trips.', 'err'); return; }
+        if (trips.length === 0) { showToast('No completed trips to follow up.', 'ok'); return; }
+        let sentCount = 0;
+        for (const trip of trips) {
+            try {
+                await emailjs.send("service_u5n4wos", "template_wi2nufm", {
+                    to_name: trip.name,
+                    to_email: trip.email,
+                    message: `🌟 How was your trip to ${trip.destinations}? We'd love your feedback! Please leave a review in your dashboard.`
+                });
+                sentCount++;
+            } catch (err) { console.error('Failed to send follow-up to', trip.email, err); }
+        }
+        showToast(`Sent ${sentCount} follow-up(s).`, 'ok');
+    } catch (err) {
+        showToast('Error sending follow-ups.', 'err');
     }
-    showToast(`Sent ${sentCount} follow-up(s).`, 'ok');
 }
 
 // ========================================================================
@@ -1550,13 +1733,24 @@ async function loadAnalytics() {
         const all = data || [];
         const total = all.length;
         const confirmed = all.filter(t => t.status === 'Confirmed').length;
-        const planning = all.filter(t => t.status === 'Planning').length;
         const conversion = total > 0 ? Math.round((confirmed / total) * 100) : 0;
-        const avgTravelers = total > 0 ? Math.round(all.reduce((s, t) => s + parseInt(t.travelers) || 0, 0) / total) : 0;
-        document.getElementById('anaTotal').textContent = total;
-        document.getElementById('anaConfirmed').textContent = confirmed;
-        document.getElementById('anaConversion').textContent = conversion + '%';
-        document.getElementById('anaAvgTravelers').textContent = avgTravelers;
+        let avgTravelers = 0;
+        if (total > 0) {
+            const sum = all.reduce((s, t) => {
+                const num = parseInt(t.travelers);
+                return s + (isNaN(num) ? 0 : num);
+            }, 0);
+            avgTravelers = Math.round(sum / total);
+        }
+        const anaTotal = document.getElementById('anaTotal');
+        const anaConfirmed = document.getElementById('anaConfirmed');
+        const anaConversion = document.getElementById('anaConversion');
+        const anaAvgTravelers = document.getElementById('anaAvgTravelers');
+        if (anaTotal) anaTotal.textContent = total;
+        if (anaConfirmed) anaConfirmed.textContent = confirmed;
+        if (anaConversion) anaConversion.textContent = conversion + '%';
+        if (anaAvgTravelers) anaAvgTravelers.textContent = avgTravelers;
+        
         // Top destinations
         const destCount = {};
         all.forEach(t => { if (t.destinations) destCount[t.destinations] = (destCount[t.destinations] || 0) + 1; });
@@ -1565,6 +1759,7 @@ async function loadAnalytics() {
         if (topEl) {
             topEl.innerHTML = top.map(([d,c]) => `<span style="background:var(--paper-2); padding:6px 14px; border-radius:20px; font-size:13px;">${escapeHtml(d)} (${c})</span>`).join('') || '<span style="opacity:.5;">No data</span>';
         }
+        
         // Monthly trend (last 6 months)
         const monthlyData = {};
         all.forEach(t => {
@@ -1586,7 +1781,9 @@ async function loadAnalytics() {
                 }).join('');
             }
         }
-    } catch (err) { console.error('Error loading analytics:', err); }
+    } catch (err) { 
+        console.error('Error loading analytics:', err);
+    }
 }
 
 // ========================================================================
