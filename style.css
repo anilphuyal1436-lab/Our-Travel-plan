@@ -62,12 +62,66 @@ h1,h2,h3{font-family:var(--display);font-weight:400;letter-spacing:-0.01em;color
 .user-dropdown-content a{display:block;padding:10px 18px;font-size:14px;opacity:.8;cursor:pointer}
 .user-dropdown-content a:hover{background:var(--paper);opacity:1}
 
-.hamburger{display:none;flex-direction:column;justify-content:center;align-items:center;gap:5px;padding:10px 12px;background:var(--paper);border:1px solid var(--line);border-radius:8px;cursor:pointer;transition:background .2s ease;z-index:51}
-.hamburger:hover{background:var(--paper-2)}
-.hamburger span{display:block;width:24px;height:2.5px;background:var(--ink);transition:transform .2s ease, opacity .2s ease;border-radius:2px}
-.hamburger[aria-expanded="true"] span:nth-child(1){transform:translateY(8px) rotate(45deg)}
-.hamburger[aria-expanded="true"] span:nth-child(2){opacity:0}
-.hamburger[aria-expanded="true"] span:nth-child(3){transform:translateY(-8px) rotate(-45deg)}
+/* ===== HAMBURGER MENU - ALWAYS VISIBLE ===== */
+.hamburger {
+    display: flex !important;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    gap: 5px;
+    padding: 10px 12px;
+    background: var(--paper);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    cursor: pointer;
+    transition: background .2s ease;
+    z-index: 51;
+    min-width: 44px;
+    min-height: 44px;
+}
+.hamburger:hover {
+    background: var(--paper-2);
+}
+.hamburger span {
+    display: block;
+    width: 24px;
+    height: 2.5px;
+    background: var(--ink);
+    transition: transform .2s ease, opacity .2s ease;
+    border-radius: 2px;
+}
+.hamburger[aria-expanded="true"] span:nth-child(1) {
+    transform: translateY(8px) rotate(45deg);
+}
+.hamburger[aria-expanded="true"] span:nth-child(2) {
+    opacity: 0;
+}
+.hamburger[aria-expanded="true"] span:nth-child(3) {
+    transform: translateY(-8px) rotate(-45deg);
+}
+
+/* Hide regular nav links - use hamburger instead */
+.nav-links {
+    display: none !important;
+}
+
+/* Mobile drawer - works on all screen sizes */
+.mobile-drawer {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: var(--paper);
+    z-index: 100;
+    padding: 80px 26px 30px;
+    overflow-y: auto;
+    animation: modalSlide .25s ease-out;
+    display: none;
+}
+.mobile-drawer.open {
+    display: block !important;
+}
 
 .mobile-drawer{
   display:none;position:fixed;top:0;left:0;right:0;bottom:0;

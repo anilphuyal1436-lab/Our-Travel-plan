@@ -32,10 +32,11 @@
 <nav class="navbar"><div class="container nav-inner">
   <a class="logo" onclick="location.hash='home'"><span class="logo-mark">✦</span>  <span>Yatra</span></a>
   <div class="nav-actions">
+    <!-- User Menu -->
     <div class="user-menu" id="userMenu" style="display:none;">
       <div class="user-dropdown">
-        <div class="user-greeting" onclick="toggleUserDropdown()" style="display:flex; align-items:center; gap:8px; cursor:pointer;">
-          <span id="userGreetingText" style="font-size:13px; font-weight:500; color:var(--ink); white-space:nowrap;">Welcome, Guest</span>
+        <div class="user-greeting" onclick="toggleUserDropdown()">
+          <span id="userGreetingText">Welcome, Guest</span>
           <div class="avatar" id="userAvatar">U</div>
         </div>
         <div class="user-dropdown-content" id="userDropdown">
@@ -45,13 +46,18 @@
         </div>
       </div>
     </div>
+    <!-- Auth Buttons -->
     <div id="authButtons" style="display:flex;gap:10px;">
       <button class="btn btn-ghost" style="padding:8px 16px;font-size:13px;" onclick="showAuthModal('login')">Login</button>
       <button class="btn btn-primary" style="padding:8px 16px;font-size:13px;" onclick="showAuthModal('register')">Sign Up</button>
     </div>
+    <!-- Plan Button -->
     <a class="btn btn-primary" href="#plan" style="display:none;" id="planBtn">Plan my trip</a>
-    <button class="hamburger" id="hamburgerBtn" onclick="toggleMobileMenu()">
-      <span></span><span></span><span></span>
+    <!-- HAMBURGER - Always visible -->
+    <button class="hamburger" id="hamburgerBtn" onclick="toggleMobileMenu()" aria-expanded="false">
+      <span></span>
+      <span></span>
+      <span></span>
     </button>
   </div>
 </div></nav>
